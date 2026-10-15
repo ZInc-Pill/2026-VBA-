@@ -18,6 +18,7 @@ export function seoPlugin(): Plugin {
     transformIndexHtml: {
       order: 'post',
       handler(html, context) {
+        if (context.filename?.replace(/\\/g, '/').endsWith('/admin/index.html')) return html;
         return withSeo(html, context.server ? context.path : '/', !context.server && indexable);
       },
     },
@@ -39,6 +40,12 @@ export function seoPlugin(): Plugin {
       server.middlewares.use(async (request, response, next) => {
         response.setHeader('X-Robots-Tag', 'noindex, nofollow');
         const pathname = new URL(request.url || '/', 'http://localhost').pathname.replace(/\/+$/, '') || '/';
+        if (pathname === '/admin' || pathname === '/admin/index.html') {
+          response.setHeader('Cache-Control', 'no-store');
+          request.url = '/admin/index.html';
+          next();
+          return;
+        }
         if (pathname !== '/' && Object.hasOwn(pages, pathname)) {
           request.url = `/${pathname.slice(1)}.html`;
         } else if (!Object.hasOwn(pages, pathname) && !path.extname(pathname)) {

@@ -1,0 +1,4 @@
+project_id = "very-bad-agency-cms-dev"
+
+[functions.blog-api]
+verify_jwt = true

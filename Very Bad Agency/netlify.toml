@@ -37,6 +37,18 @@
   to     = "/contact.html"
   status = 200
 
+# Serve the isolated admin entry point.
+[[redirects]]
+  from   = "/admin"
+  to     = "/admin/index.html"
+  status = 200
+
+[[headers]]
+  for = "/admin*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-store"
+
 # Preserve the existing React not-found view with correct HTTP status.
 [[redirects]]
   from   = "/*"

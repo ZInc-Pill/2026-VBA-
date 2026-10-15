@@ -20,6 +20,17 @@ function figmaAssetResolver() {
 export default defineConfig({
   plugins: [
     figmaAssetResolver(),
+    {
+      name: 'isolate-admin-style-sources',
+      enforce: 'pre',
+      transform(code, id) {
+        // The public Tailwind glob scans the whole project. New CMS source must
+        // not add utilities to the existing public stylesheet.
+        if (id.replace(/\\/g, '/').endsWith('/src/styles/index.css')) {
+          return `${code}\n@source not '../../admin';\n@source not '../../supabase';\n`;
+        }
+      },
+    },
     seoPlugin(),
     // The React and Tailwind plugins are both required for Make, even if
     // Tailwind is not being actively used – do not remove them
@@ -36,6 +47,7 @@ export default defineConfig({
     // Increase the warning threshold for the WebP canvas animation bundle
     chunkSizeWarningLimit: 2000,
     rollupOptions: {
+      input: { main: path.resolve(__dirname, 'index.html'), admin: path.resolve(__dirname, 'admin/index.html') },
       output: {
         // Split large vendor dependencies into separate cached chunks
         manualChunks: {
