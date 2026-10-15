@@ -22,7 +22,7 @@ test('development CMS migrations and PostgreSQL access policies', async t => {
     grant select,insert,update,delete on storage.objects to anon,authenticated;
     grant usage on schema public to anon,authenticated;
     insert into auth.users values('${admin}'),('${stranger}');`);
-  for(const path of ['202610160001_cms_foundation.sql','202610160002_cms_storage.sql']) await db.exec(readFileSync(`supabase/migrations/${path}`,'utf8'));
+  for(const path of ['202610160001_cms_foundation.sql','202610160002_cms_storage.sql','202610160003_page_structures.sql']) await db.exec(readFileSync(`supabase/migrations/${path}`,'utf8'));
   await db.query('insert into cms_admins(user_id) values($1)',[admin]);
   const as=async(role,id='')=>{await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);await db.exec(`set role ${role}`);};
   const write=async(payload,key=randomUUID())=>(await db.query('select cms_write($1,$2::jsonb) as result',[key,JSON.stringify(payload)])).rows[0].result;
@@ -141,6 +141,25 @@ test('development CMS migrations and PostgreSQL access policies', async t => {
     assert.equal(first.status,200);assert.equal(second.status,200);assert.deepEqual(await first.json(),await second.json());
     assert.equal((await db.query('select count(*)::int as n from cms_revisions r join cms_translations t on t.id=r.translation_id where t.entry_id=$1',[entry])).rows[0].n,1);
     assert.equal((await send({...body,slug:'changed-retry'})).status,409);
+  });
+  await t.test('page structures validate tables, media associations, and publication dates',async()=>{
+    await as('authenticated',admin);
+    const id=randomUUID(),content=base('DEV TEST dates');
+    const save={action:'save',entry_id:id,kind:'page',locale:'en',slug:'dev-test-dates',expected_version:0,content};
+    content.data={page_key:'ai-video',cta_label:'Contact',cta_url:'/contact'};
+    content.body.content.push({type:'table',attrs:{caption:'DEV TEST'},content:[{type:'tableRow',content:[{type:'tableHeader',content:[{type:'paragraph',content:[{type:'text',text:'Heading'}]}]},{type:'tableCell',content:[{type:'paragraph',content:[{type:'text',text:'Value'}]}]}]}]});
+    await write(save);await write({...save,action:'publish',expected_version:1});
+    await assert.rejects(write({...save,entry_id:randomUUID(),slug:'duplicate-page-key'}),/unique constraint/);
+    const first=(await db.query('select published_at,updated_at from cms_publications where entry_id=$1',[id])).rows[0];
+    await write({...save,action:'publish',expected_version:1});
+    assert.deepEqual((await db.query('select published_at,updated_at from cms_publications where entry_id=$1',[id])).rows[0],first);
+    await write({...save,expected_version:1,content:{...content,seo:{...content.seo,title:'Changed SEO only'}}});
+    await write({...save,action:'publish',expected_version:2});
+    assert.deepEqual((await db.query('select published_at,updated_at from cms_publications where entry_id=$1',[id])).rows[0],first);
+    await write({...save,action:'unpublish',expected_version:2});await write({...save,action:'publish',expected_version:2});
+    assert.deepEqual((await db.query('select published_at,updated_at from cms_publications where entry_id=$1',[id])).rows[0],first);
+    await assert.rejects(write({...save,expected_version:2,content:{...content,body:{type:'doc',content:[{type:'image',attrs:{mediaId:mediaId,caption:''}}]}}}),/Inline image must be selected/);
+    await assert.rejects(write({...save,expected_version:2,content:{...content,body:{type:'doc',content:[{type:'image',attrs:{mediaId,src:'https://evil.example/image.png'}}]}}}),/Invalid rich-text/);
   });
   await db.close();
 });

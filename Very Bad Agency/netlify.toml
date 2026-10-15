@@ -17,6 +17,52 @@
   NPM_FLAGS     = "--version"
 
 # ── Existing route HTML shells with page-specific SEO ────────
+# Isolated request-time renderer for new content only. No framework migration.
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/blog"
+  to = "/.netlify/functions/content-pages"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/blog/*"
+  to = "/.netlify/functions/content-pages"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/ka/blog"
+  to = "/.netlify/functions/content-pages"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/ka/blog/*"
+  to = "/.netlify/functions/content-pages"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/ai-video"
+  to = "/.netlify/functions/content-pages"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/ka/ai-video"
+  to = "/.netlify/functions/content-pages"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/cms-media/*"
+  to = "/.netlify/functions/content-pages"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/sitemap.xml"
+  to = "/.netlify/functions/content-pages"
+  status = 200
+  force = true
+
 [[redirects]]
   from   = "/about"
   to     = "/about.html"
@@ -87,7 +133,7 @@
   for = "/sitemap.xml"
   [headers.values]
     Content-Type  = "application/xml; charset=UTF-8"
-    Cache-Control = "public, max-age=86400"
+    Cache-Control = "no-store"
 
 [[headers]]
   for = "/robots.txt"

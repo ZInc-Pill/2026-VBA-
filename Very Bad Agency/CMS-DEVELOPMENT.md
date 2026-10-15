@@ -42,7 +42,7 @@ These migrations create only new `cms_*` tables/functions and the private `cms-m
 
 Content kinds: page, service, team, FAQ, contact, work, optional case study, article, author, category, video. No calculator model is included. Stable entry UUIDs group independent English and Georgian translations. Each kind/locale/slug is unique. Cross-record relationships and media usages have foreign keys. Kind-specific data keys and rich-text structures are validated by PostgreSQL; unsupported layout/CSS/animation fields are rejected.
 
-`cms_translations` holds the latest draft. `cms_revisions` contains immutable snapshots. A publication is a separate snapshot in `cms_publications`, never a filtered view of mutable drafts. Saving a new draft cannot change the public record. Publication requires nonempty metadata/content, an already-published same-language author for articles, valid references, approved hero media for articles/works/videos, and localized alt text. Editors remain responsible for factual accuracy and actual translation quality. Publication here means available in the development CMS API, not published on the existing website.
+`cms_translations` holds the latest draft. `cms_revisions` contains immutable snapshots. A publication is a separate snapshot in `cms_publications`, never a filtered view of mutable drafts. Saving a new draft cannot change the public record. Publication requires nonempty metadata/content, an already-published same-language author for articles, valid references, approved hero media for articles/works/videos, and localized alt text. Editors remain responsible for factual accuracy and actual translation quality. Publication means available in the development CMS API and the new Step 5 preview routes. Existing website sections remain disconnected.
 
 Only database operators can manage `cms_admins`. Authenticated users cannot enroll themselves. Browser clients cannot directly modify entries, translations, publications, revisions or logs: all content writes use the permission-checked `cms_write` transaction. Anonymous users can read only publication snapshots and approved media metadata. Non-admin authenticated users receive the same public content, never drafts. All CMS tables have RLS; grants are restricted explicitly.
 
@@ -63,7 +63,7 @@ The storage bucket stays private. Public reads of approved objects use the authe
 - Draft saving, authenticated in-page content preview, publish/unpublish, revision history and restoration as a new draft.
 - Optimistic concurrency protects against overwriting newer drafts. Failed/uncertain requests retain their idempotency key for safe retry.
 
-Preview is an editorial content preview, not a representation of the future article/AI-video page design. No public `/blog`, `/ai-video`, translated page or case-study template is implemented. Scheduling has a database timestamp only and no operational UI. AI assistance is pending; there are no fake AI buttons or provider calls. Existing Sheets works remain unchanged, including the homepage's first three records.
+Preview is an editorial content preview, not a representation of the future article/AI-video page design. Step 5 adds isolated `/blog` and `/ai-video` structures; see `PAGE-STRUCTURES.md` for rendering, localized routes and the additive migration. Case-study templates remain pending. Scheduling has a database timestamp only and no operational UI. AI assistance is pending; there are no fake AI buttons or provider calls. Existing Sheets works remain unchanged, including the homepage's first three records.
 
 ## Versioned blog publishing API
 
@@ -107,4 +107,4 @@ See the completion report for actual hosted migration, Auth, Storage and Edge ve
 
 ## Reversal
 
-The public site is not connected to these tables. Revert the Step 4 code change to remove its admin/build integration. Keep database data and uploads intact until the owner decides whether to retain or remove the development CMS. Do not drop tables or buckets to roll back a UI change. Revoke a specific administrator membership to remove access; do not expose credentials or broaden RLS as a workaround.
+The existing website sections are not connected to these tables. New Step 5 content routes are documented separately. Revert the Step 4 code change to remove its admin/build integration. Keep database data and uploads intact until the owner decides whether to retain or remove the development CMS. Do not drop tables or buckets to roll back a UI change. Revoke a specific administrator membership to remove access; do not expose credentials or broaden RLS as a workaround.

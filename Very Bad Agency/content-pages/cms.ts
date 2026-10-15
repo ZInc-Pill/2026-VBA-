@@ -1,0 +1,317 @@
+import type {
+  Article,
+  Catalog,
+  Content,
+  LandingContent,
+  Locale,
+  Picture,
+  Publication,
+} from "./types";
+import { articlePath, mediaPath, safeUrl, UUID, SLUG } from "./urls";
+
+export type CmsConfig = { url: string; key: string; projectRef: string };
+export function cmsConfig(
+  env: Record<string, string | undefined>,
+  local = false,
+): CmsConfig {
+  const url = env.CMS_PUBLIC_URL || (local ? env.VITE_SUPABASE_URL : "") || "";
+  const key =
+    env.CMS_PUBLIC_KEY ||
+    (local ? env.VITE_SUPABASE_PUBLISHABLE_KEY : "") ||
+    "";
+  const projectRef =
+    env.CMS_PUBLIC_PROJECT_REF || (local ? env.VITE_CMS_PROJECT_REF : "") || "";
+  if (
+    !/^[a-z0-9]+$/.test(projectRef) ||
+    url !== `https://${projectRef}.supabase.co` ||
+    !key.startsWith("sb_publishable_")
+  )
+    throw new Error("Public CMS configuration is unavailable");
+  return { url, key, projectRef };
+}
+export async function publicFetch(
+  config: CmsConfig,
+  path: string,
+  fetcher = fetch,
+) {
+  // Always the anonymous project key. Never forward visitor cookies/JWTs or use service-role access.
+  return fetcher(`${config.url}${path}`, {
+    headers: { apikey: config.key },
+    cache: "no-store",
+    signal: AbortSignal.timeout(10000),
+  });
+}
+export async function fetchCatalog(
+  config: CmsConfig,
+  fetcher = fetch,
+): Promise<Catalog> {
+  const read = async (table: string, select: string) => {
+    const rows = [];
+    let offset = 0;
+    while (true) {
+      const response = await publicFetch(
+        config,
+        `/rest/v1/${table}?select=${select}&order=${table === "cms_publications" ? "translation_id" : "id"}&limit=500&offset=${offset}`,
+        fetcher,
+      );
+      if (!response.ok) throw new Error("CMS read failed");
+      const batch = await response.json();
+      if (!Array.isArray(batch)) throw new Error("Invalid CMS response");
+      rows.push(...batch);
+      if (batch.length < 500) return rows;
+      offset += batch.length;
+    }
+  };
+  const [publications, media] = await Promise.all([
+    read(
+      "cms_publications",
+      "entry_id,translation_id,revision_id,kind,locale,slug,snapshot,published_at,updated_at",
+    ),
+    read("cms_media", "id,path,approved,mime_type,width,height"),
+  ]);
+  return {
+    publications: publications.filter(validPublication),
+    media: media.filter((m) => m.approved === true && UUID.test(m.id)),
+  };
+}
+export function validPublication(p: Publication): boolean {
+  const c = p?.snapshot?.content;
+  return (
+    !!c &&
+    UUID.test(p.entry_id) &&
+    ["en", "ka"].includes(p.locale) &&
+    SLUG.test(p.slug) &&
+    p.snapshot.entry_id === p.entry_id &&
+    p.snapshot.locale === p.locale &&
+    p.snapshot.slug === p.slug &&
+    p.snapshot.kind === p.kind &&
+    typeof c.title === "string" &&
+    !!c.title.trim() &&
+    typeof c.seo?.title === "string" &&
+    !!c.seo.title.trim() &&
+    typeof c.seo?.description === "string" &&
+    !!c.seo.description.trim() &&
+    typeof c.seo.noindex === "boolean" &&
+    c.body?.type === "doc" &&
+    Array.isArray(c.media) &&
+    Array.isArray(c.links) &&
+    Number.isFinite(Date.parse(p.published_at)) &&
+    Number.isFinite(Date.parse(p.updated_at))
+  );
+}
+export function picture(
+  catalog: Catalog,
+  use: Content["media"][number] | undefined,
+): Picture | undefined {
+  if (!use || !use.alt?.trim()) return;
+  const media = catalog.media.find((m) => m.id === use.id && m.approved);
+  if (
+    !media ||
+    !Number.isInteger(media.width) ||
+    !Number.isInteger(media.height) ||
+    media.width! < 1 ||
+    media.height! < 1
+  )
+    return;
+  return {
+    src: mediaPath(media.id),
+    alt: use.alt,
+    width: media.width!,
+    height: media.height!,
+  };
+}
+export function articles(catalog: Catalog, locale: Locale): Article[] {
+  const find = (id: string, kind: string) =>
+    catalog.publications.find(
+      (p) => p.entry_id === id && p.kind === kind && p.locale === locale,
+    );
+  return catalog.publications
+    .filter(
+      (p) => p.kind === "article" && p.locale === locale && validPublication(p),
+    )
+    .flatMap((p) => {
+      const c = p.snapshot.content;
+      const authors = c.links
+        .filter((l) => l.relation === "author")
+        .flatMap((l) => {
+          const author = find(l.id, "author");
+          return author
+            ? [
+                {
+                  id: author.entry_id,
+                  name: author.snapshot.content.title,
+                  body: author.snapshot.content.body,
+                  url: safeUrl(author.snapshot.content.data.profile_url),
+                },
+              ]
+            : [];
+        });
+      // A broken publication dependency must not create a thin public article.
+      if (
+        !authors.length ||
+        !c.summary?.trim() ||
+        !c.introduction?.trim() ||
+        !c.body.content?.length
+      )
+        return [];
+      const categories = c.links
+        .filter((l) => l.relation === "category")
+        .flatMap((l) => {
+          const category = find(l.id, "category");
+          return category
+            ? [
+                {
+                  id: category.entry_id,
+                  slug: category.slug,
+                  title: category.snapshot.content.title,
+                },
+              ]
+            : [];
+        });
+      const cover = picture(
+        catalog,
+        c.media.find((m) => m.role === "hero"),
+      );
+      if (cover && c.cover_caption) cover.caption = c.cover_caption;
+      return [
+        {
+          id: p.entry_id,
+          locale,
+          slug: p.slug,
+          url: articlePath(locale, p.slug),
+          title: c.title,
+          summary: c.summary,
+          introduction: c.introduction,
+          body: c.body,
+          authors,
+          categories,
+          publishedAt: p.published_at,
+          updatedAt: p.updated_at,
+          cover,
+          social:
+            picture(
+              catalog,
+              c.media.find((m) => m.role === "social"),
+            ) || cover,
+          media: Object.fromEntries(
+            c.media.flatMap((m) => {
+              const image = picture(catalog, m);
+              return image ? [[m.id, image]] : [];
+            }),
+          ),
+          seo: c.seo,
+          showToc: c.show_toc === true,
+          sources: (c.sources || []).flatMap((s) => {
+            const url = safeUrl(s.url);
+            return url && s.label?.trim() ? [{ label: s.label, url }] : [];
+          }),
+          relatedIds: c.links
+            .filter((l) => l.relation === "related")
+            .map((l) => l.id),
+        },
+      ];
+    })
+    .sort(
+      (a, b) =>
+        b.publishedAt.localeCompare(a.publishedAt) || a.id.localeCompare(b.id),
+    );
+}
+export function pageRecord(
+  catalog: Catalog,
+  key: string,
+  locale: Locale,
+): Publication | undefined {
+  return catalog.publications.find(
+    (p) =>
+      p.kind === "page" &&
+      p.locale === locale &&
+      p.snapshot.content.data.page_key === key,
+  );
+}
+export function landingContent(
+  catalog: Catalog,
+  locale: Locale,
+  development: boolean,
+): LandingContent {
+  const page = pageRecord(catalog, "ai-video", locale)?.snapshot.content;
+  const contact = pageRecord(catalog, "ai-video-contact", locale)?.snapshot
+    .content;
+  return {
+    heading: page?.title,
+    description: page?.summary,
+    hero: page
+      ? picture(
+          catalog,
+          page.media.find((m) => m.role === "hero"),
+        )
+      : undefined,
+    cta:
+      page?.data.cta_label && safeUrl(page.data.cta_url)
+        ? { label: page.data.cta_label, url: safeUrl(page.data.cta_url)! }
+        : undefined,
+    videos: catalog.publications
+      .filter(
+        (p) =>
+          p.kind === "video" &&
+          p.locale === locale &&
+          p.snapshot.content.data.collection_key === "ai-video",
+      )
+      .flatMap((p) => {
+        const c = p.snapshot.content,
+          url = safeUrl(c.data.media_url, false);
+        if (!url) return [];
+        return [
+          {
+            id: p.entry_id,
+            title: c.title,
+            description: c.summary,
+            url,
+            poster: picture(
+              catalog,
+              c.media.find((m) => m.role === "hero"),
+            ),
+            captions: safeUrl(c.data.captions_url, false),
+            transcript: c.data.transcript,
+            order: p.snapshot.sort_order,
+            categories: c.links
+              .filter((l) => l.relation === "category")
+              .flatMap((l) => {
+                const cat = catalog.publications.find(
+                  (p) =>
+                    p.entry_id === l.id &&
+                    p.locale === locale &&
+                    p.kind === "category",
+                );
+                return cat
+                  ? [
+                      {
+                        id: cat.entry_id,
+                        slug: cat.slug,
+                        title: cat.snapshot.content.title,
+                      },
+                    ]
+                  : [];
+              }),
+          },
+        ];
+      })
+      .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id)),
+    faqs: catalog.publications
+      .filter(
+        (p) =>
+          p.kind === "faq" &&
+          p.locale === locale &&
+          p.snapshot.content.data.page_key === "ai-video",
+      )
+      .sort((a, b) => a.snapshot.sort_order - b.snapshot.sort_order)
+      .map((p) => ({
+        id: p.entry_id,
+        question: p.snapshot.content.title,
+        answer: p.snapshot.content.body,
+      })),
+    contact: contact
+      ? { heading: contact.title, text: contact.summary }
+      : undefined,
+    development,
+  };
+}

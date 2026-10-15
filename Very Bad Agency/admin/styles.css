@@ -1,5 +1,6 @@
 /* Loaded exclusively by /admin. Public styling and components are untouched. */
 .cms-overlay{position:fixed;inset:0;z-index:1000;background:#000b;display:flex;align-items:center;justify-content:center;padding:24px}.cms-overlay>.cms-panel{max-width:560px}
+.cms-insert{padding:12px!important}.cms-richtext table{border-collapse:collapse;width:100%}.cms-richtext td,.cms-richtext th{border:1px solid #777;padding:12px;min-width:80px}.cms-richtext figure{border:1px dashed #888;padding:16px}
 :root{font-family:Arial,sans-serif;color:#f1f1f1;background:#101010;color-scheme:dark}
 body{margin:0}*{box-sizing:border-box}.cms-root{max-width:1560px;margin:auto;padding:24px}
 .cms-header{display:flex;align-items:center;gap:24px;border-bottom:1px solid #444;padding-bottom:20px}.cms-header a{font-size:24px;font-weight:800;color:#eaff00;text-decoration:none}.cms-header button{margin-left:auto}

@@ -1,0 +1,209 @@
+/* Isolated page structures. No selectors target the existing site or admin. */
+.cp-document {
+  margin: 0;
+  background: #080808;
+  color: #f2f2f2;
+  font-family: Arial, Helvetica, sans-serif;
+  line-height: 1.6;
+}
+.cp-page {
+  max-width: 1120px;
+  margin: auto;
+  padding: 0 24px 80px;
+  overflow-wrap: anywhere;
+}
+.cp-page * {
+  box-sizing: border-box;
+}
+.cp-page a {
+  color: inherit;
+  text-underline-offset: 0.25em;
+}
+.cp-page a:focus-visible,
+.cp-page summary:focus-visible,
+.cp-page [tabindex]:focus-visible {
+  outline: 2px solid #e6ff00;
+  outline-offset: 5px;
+}
+.cp-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 28px 0;
+  border-bottom: 1px solid #303030;
+}
+.cp-header > a {
+  font-weight: 700;
+  text-decoration: none;
+}
+.cp-header nav,
+.cp-categories,
+.cp-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.cp-section {
+  padding: 56px 0;
+  border-bottom: 1px solid #303030;
+}
+.cp-page h1 {
+  font-size: clamp(2rem, 5vw, 3.75rem);
+  line-height: 1.12;
+  font-weight: 500;
+  margin: 0 0 24px;
+}
+.cp-page h2 {
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  line-height: 1.25;
+  font-weight: 500;
+}
+.cp-page h3 {
+  font-size: 1.15rem;
+  line-height: 1.4;
+}
+.cp-page p {
+  max-width: 75ch;
+}
+.cp-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 40px;
+  margin: 32px 0;
+}
+.cp-card {
+  min-width: 0;
+}
+.cp-card h2 {
+  font-size: 1.5rem;
+}
+.cp-page img,
+.cp-page video {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+.cp-image {
+  margin: 24px 0;
+}
+.cp-image figcaption {
+  font-size: 0.875rem;
+  color: #bdbdbd;
+  margin-top: 8px;
+}
+.cp-placeholder {
+  border: 1px dashed #555;
+  padding: 20px;
+  color: #bdbdbd;
+}
+.cp-page details {
+  padding: 16px 0;
+  border-bottom: 1px solid #303030;
+}
+.cp-page summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.cp-page [aria-current="page"] {
+  color: #e6ff00;
+}
+.cp-pagination {
+  margin-top: 40px;
+  align-items: center;
+}
+.cp-state {
+  padding: 36px 0;
+}
+.cp-breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+}
+.cp-breadcrumbs li + li:before {
+  content: "/";
+  margin-right: 10px;
+  color: #aaa;
+}
+.cp-article-header,
+.cp-richtext,
+.cp-toc,
+.cp-authors,
+.cp-sources {
+  max-width: 780px;
+}
+.cp-toc,
+.cp-authors,
+.cp-sources,
+.cp-related,
+.cp-contact {
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 1px solid #303030;
+}
+.cp-toc [data-level="3"] {
+  margin-left: 18px;
+}
+.cp-richtext h2,
+.cp-richtext h3 {
+  scroll-margin-top: 24px;
+  margin-top: 36px;
+}
+.cp-richtext blockquote {
+  margin: 24px 0;
+  padding-left: 20px;
+  border-left: 3px solid #e6ff00;
+}
+.cp-table {
+  overflow: auto;
+  max-width: 100%;
+  margin: 24px 0;
+}
+.cp-table table {
+  border-collapse: collapse;
+  min-width: 100%;
+}
+.cp-table th,
+.cp-table td {
+  border: 1px solid #555;
+  padding: 12px;
+  text-align: left;
+  min-width: 120px;
+}
+.cp-table caption {
+  text-align: left;
+  font-weight: 600;
+  padding: 8px 0;
+}
+.cp-skip {
+  position: absolute;
+  left: -10000px;
+}
+.cp-skip:focus {
+  left: 24px;
+  top: 12px;
+  background: #080808;
+  padding: 8px;
+  z-index: 10;
+}
+@media (max-width: 600px) {
+  .cp-page {
+    padding: 0 20px 48px;
+  }
+  .cp-section {
+    padding: 36px 0;
+  }
+  .cp-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .cp-header {
+    flex-wrap: wrap;
+  }
+  .cp-pagination {
+    gap: 16px;
+  }
+}
