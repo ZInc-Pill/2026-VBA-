@@ -4,7 +4,6 @@ import AboutPage from "./pages/AboutPage";
 import ServicesPage from "./pages/ServicesPage";
 import WorksPage from "./pages/WorksPage";
 import ContactPage from "./pages/ContactPage";
-import SitemapXML from "./pages/SitemapXML";
 import NotFound from "./pages/NotFound";
 
 export const router = createBrowserRouter([
@@ -27,10 +26,6 @@ export const router = createBrowserRouter([
   {
     path: "/contact",
     Component: ContactPage,
-  },
-  {
-    path: "/sitemap.xml",
-    Component: SitemapXML,
   },
   {
     path: "*",

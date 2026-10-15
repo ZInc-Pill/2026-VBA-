@@ -3,13 +3,13 @@
   "short_name": "VeryBad",
   "icons": [
     {
-      "src": "https://github.com/ZInc-Pill/Verybadagency/blob/main/180x180.png?raw=true",
+      "src": "/icons/logo-180.png",
       "sizes": "180x180",
       "type": "image/png"
     },
     {
-      "src": "https://raw.githubusercontent.com/ZInc-Pill/Verybadagency/refs/heads/main/32x32.ico",
-      "sizes": "32x32",
+      "src": "/icons/favicon.ico",
+      "sizes": "16x16 24x24 32x32 48x48 64x64 72x72 96x96 128x128 256x256",
       "type": "image/x-icon"
     }
   ],

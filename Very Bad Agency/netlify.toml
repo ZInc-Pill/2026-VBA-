@@ -16,13 +16,32 @@
   # "--version" turns it into a no-op instead of a crash.
   NPM_FLAGS     = "--version"
 
-# ── SPA fallback ─────────────────────────────────────────────
-# All routes are handled client-side by React Router;
-# Netlify must serve index.html for every path.
+# ── Existing route HTML shells with page-specific SEO ────────
+[[redirects]]
+  from   = "/about"
+  to     = "/about.html"
+  status = 200
+
+[[redirects]]
+  from   = "/services"
+  to     = "/services.html"
+  status = 200
+
+[[redirects]]
+  from   = "/works"
+  to     = "/works.html"
+  status = 200
+
+[[redirects]]
+  from   = "/contact"
+  to     = "/contact.html"
+  status = 200
+
+# Preserve the existing React not-found view with correct HTTP status.
 [[redirects]]
   from   = "/*"
-  to     = "/index.html"
-  status = 200
+  to     = "/404.html"
+  status = 404
 
 # ── Global security headers ───────────────────────────────────
 [[headers]]
