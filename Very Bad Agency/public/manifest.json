@@ -1,0 +1,19 @@
+{
+  "name": "Very Bad Agency",
+  "short_name": "VeryBad",
+  "icons": [
+    {
+      "src": "https://github.com/ZInc-Pill/Verybadagency/blob/main/180x180.png?raw=true",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "https://raw.githubusercontent.com/ZInc-Pill/Verybadagency/refs/heads/main/32x32.ico",
+      "sizes": "32x32",
+      "type": "image/x-icon"
+    }
+  ],
+  "theme_color": "#000000",
+  "background_color": "#000000",
+  "display": "standalone"
+}

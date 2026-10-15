@@ -1,0 +1,2 @@
+# SPA fallback — React Router handles all client-side routes
+/*    /index.html   200

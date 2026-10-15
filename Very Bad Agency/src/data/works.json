@@ -1,0 +1,23 @@
+[
+  {
+    "project_name": "Shades Archive",
+    "image_url": "https://raw.githubusercontent.com/ZInc-Pill/Verybadagency/81fc657e14a0777748162d33c8028041b4084b50/Shades%20archive.webp",
+    "website_url": "https://shadesarchive.com/",
+    "category": "3D-Web",
+    "description": "Webl expericne of brand awareness website"
+  },
+  {
+    "project_name": "Kama",
+    "image_url": "https://raw.githubusercontent.com/tbilisione-design/Tengizi-Khunashvili-/WEBP/Kama.webp",
+    "website_url": "http://kamabar.ge/",
+    "category": "3D-Web",
+    "description": "Webl expericne of brand awareness website"
+  },
+  {
+    "project_name": "Next ride Georgia",
+    "image_url": "https://raw.githubusercontent.com/tbilisione-design/Tengizi-Khunashvili-/WEBP/Nextride.webp",
+    "website_url": "https://nextridegeorgia.com/",
+    "category": "Landing page",
+    "description": "Car rental company, Story telling"
+  }
+]

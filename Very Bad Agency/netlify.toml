@@ -1,0 +1,64 @@
+# ─────────────────────────────────────────────────────────────
+#  Very Bad Agency — Netlify deployment configuration
+# ─────────────────────────────────────────────────────────────
+
+[build]
+  # pnpm must be used — package.json contains pnpm-only versioned aliases
+  # that npm rejects with EINVALIDPACKAGENAME.
+  command = "pnpm install && vite build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+  # Explicitly pin pnpm so Netlify's build image activates it via Corepack
+  PNPM_VERSION = "9"
+  # Safety net: if Netlify's pre-build step tries to invoke npm anyway,
+  # "--version" turns it into a no-op instead of a crash.
+  NPM_FLAGS     = "--version"
+
+# ── SPA fallback ─────────────────────────────────────────────
+# All routes are handled client-side by React Router;
+# Netlify must serve index.html for every path.
+[[redirects]]
+  from   = "/*"
+  to     = "/index.html"
+  status = 200
+
+# ── Global security headers ───────────────────────────────────
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options         = "DENY"
+    X-Content-Type-Options  = "nosniff"
+    Referrer-Policy         = "strict-origin-when-cross-origin"
+    Permissions-Policy      = "camera=(), microphone=(), geolocation=()"
+
+# ── Immutable cache for hashed Vite assets ────────────────────
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# ── HTML — always revalidate ──────────────────────────────────
+[[headers]]
+  for = "/*.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+# ── WebP animation frames (heavy assets) ─────────────────────
+[[headers]]
+  for = "/*.webp"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# ── Sitemap & robots ─────────────────────────────────────────
+[[headers]]
+  for = "/sitemap.xml"
+  [headers.values]
+    Content-Type  = "application/xml; charset=UTF-8"
+    Cache-Control = "public, max-age=86400"
+
+[[headers]]
+  for = "/robots.txt"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
