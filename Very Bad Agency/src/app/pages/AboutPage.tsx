@@ -5,7 +5,6 @@ import Navbar from '../components/Navbar';
 
 const AboutPage = () => {
   useEffect(() => {
-    document.title = "About Us | Very Bad Agency - Digital Pharmacy";
     window.scrollTo(0, 0);
   }, []);
 

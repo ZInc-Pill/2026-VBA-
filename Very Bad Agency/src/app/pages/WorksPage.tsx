@@ -9,7 +9,6 @@ const WorksPage = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    document.title = "Our Work | Very Bad Agency - Portfolio & Case Studies";
     window.scrollTo(0, 0);
 
     // Fetch all works data (no limitations)

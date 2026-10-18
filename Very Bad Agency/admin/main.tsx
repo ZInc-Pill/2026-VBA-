@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Session } from '@supabase/supabase-js';
 import { client, projectRef } from './client';
-import { emptyContent, extraFields, kinds, type Content, type Entry, type Kind, type Locale, type Media, type Revision, type Snapshot, type Translation, type WriteRequest } from './model';
+import { emptyContent, extraFields, kinds, normalizeContent, validateContent, type Content, type Entry, type Kind, type Locale, type Media, type Revision, type Snapshot, type Translation, type WriteRequest } from './model';
 import { RichText } from './RichText';
 import './styles.css';
 
@@ -88,7 +88,11 @@ function App() {
   const edit = (patch: Partial<Content>) => { setContent(c=>({...c,...patch})); setDirty(true); };
   const write = async (action: WriteRequest['action']) => {
     if (action !== 'save' && dirty) throw new Error('Save the draft before changing publication status.');
-    const payload: WriteRequest = { action,entry_id:selected,kind,locale,slug,sort_order:order,content,expected_version:version };
+    if(action!=='unpublish') {
+      const errors=validateContent(content,kind,{publishing:action==='publish'});
+      if(errors.length) throw new Error(errors.join('; '));
+    }
+    const payload: WriteRequest = { action,entry_id:selected,kind,locale,slug,sort_order:order,content:normalizeContent(content),expected_version:version };
     const fingerprint = JSON.stringify(payload);
     if (pending.current?.fingerprint!==fingerprint) pending.current={fingerprint,key:crypto.randomUUID()};
     const useApi=kind==='article' && action!=='unpublish';

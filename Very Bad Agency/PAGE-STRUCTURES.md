@@ -1,5 +1,7 @@
 # Step 5 — editable page structures
 
+Step 6 supersedes the full-catalog read and static existing-page SEO descriptions below. See [ARCHITECTURE-MAINTENANCE.md](ARCHITECTURE-MAINTENANCE.md) for the current query architecture, source boundaries, publishing controls, and verified development status. The page/section mapping below remains applicable.
+
 Checkpoint: `checkpoint/step-5-page-structures-start` at `651d70e`. The owner explicitly approved isolated Netlify server rendering for new pages and the sitemap. No production deployment or external-blog migration was performed.
 
 ## Routes and rendering

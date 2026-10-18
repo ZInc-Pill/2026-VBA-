@@ -1,5 +1,7 @@
 # Development CMS foundation
 
+The current Step 6 integration guide is [ARCHITECTURE-MAINTENANCE.md](ARCHITECTURE-MAINTENANCE.md), with API details in [PUBLISHING-API.md](PUBLISHING-API.md). The notes below describe the original foundation; use the current guide for dynamic SEO, scoped automation, and development application status.
+
 Checkpoint: `checkpoint/step-4-cms-start` (`71c462d`).
 
 Selected project: `frewjafewmpgzzmgwdxe`, confirmed by the owner as development-only even though Supabase labels its default branch “Production”. Never apply these migrations to another project by inference. No public website content is imported or connected.

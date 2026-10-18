@@ -59,7 +59,6 @@ const CopyEmail = () => {
 
 const ContactPage = () => {
   useEffect(() => {
-    document.title = "Contact Us | Very Bad Agency - Let's Work Together";
     window.scrollTo(0, 0);
   }, []);
 

@@ -7,7 +7,6 @@ const ServicesCarousel = lazy(() => import('../components/ServicesCarousel').the
 
 const ServicesPage = () => {
   useEffect(() => {
-    document.title = "Services | Very Bad Agency - UX/UI, Motion Design, Web Development";
     window.scrollTo(0, 0);
   }, []);
 

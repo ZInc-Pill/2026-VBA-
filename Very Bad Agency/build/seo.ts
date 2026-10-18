@@ -1,7 +1,8 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { Plugin, ResolvedConfig } from 'vite';
+import { loadEnv, type Plugin, type ResolvedConfig } from 'vite';
 import { pages, renderSeoHead } from '../src/seo/metadata';
+import { createExistingSeoHandler, ownsExistingSeoRoute } from '../src/seo/server';
 
 // Only a Netlify production build is indexable. Local and preview builds fail closed.
 export function seoPlugin(): Plugin {
@@ -11,10 +12,30 @@ export function seoPlugin(): Plugin {
     .replace(/data-seo-indexable="[^"]*"/, `data-seo-indexable="${allowIndexing}"`)
     .replace(/<!-- seo:start -->[\s\S]*?<!-- seo:end -->/,
       `<!-- seo:start -->\n      ${renderSeoHead(pathname, allowIndexing)}\n      <!-- seo:end -->`);
+  const existingMiddleware = (server: any, development: boolean) => {
+    const env = { ...loadEnv(config.mode, config.root, ''), ...process.env };
+    const handler = createExistingSeoHandler({ env, local: true,
+      readShell: async () => {
+        const html = await readFile(path.resolve(config.root, development ? 'index.html' : `${config.build.outDir}/index.html`), 'utf8');
+        return development ? server.transformIndexHtml('/', html) : html;
+      }, log: event => console.error(JSON.stringify(event)),
+    });
+    server.middlewares.use(async (request: any, response: any, next: any) => {
+      const url = new URL(request.url || '/', 'http://127.0.0.1:5173');
+      if (!ownsExistingSeoRoute(url.pathname)) return next();
+      try {
+        const result = await handler(new Request(url, { method: request.method }));
+        response.statusCode = result.status;
+        result.headers.forEach((value, key) => response.setHeader(key, value));
+        response.end(Buffer.from(await result.arrayBuffer()));
+      } catch (error) { next(error); }
+    });
+  };
 
   return {
     name: 'vba-route-seo',
     configResolved(resolved) { config = resolved; },
+    configureServer(server) { existingMiddleware(server, true); },
     transformIndexHtml: {
       order: 'post',
       handler(html, context) {
@@ -36,6 +57,7 @@ export function seoPlugin(): Plugin {
       }
     },
     configurePreviewServer(server) {
+      existingMiddleware(server, false);
       // Vite's preview does not read Netlify headers or redirects.
       server.middlewares.use(async (request, response, next) => {
         response.setHeader('X-Robots-Tag', 'noindex, nofollow');

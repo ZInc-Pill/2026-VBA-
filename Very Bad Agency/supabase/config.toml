@@ -2,3 +2,8 @@ project_id = "very-bad-agency-cms-dev"
 
 [functions.blog-api]
 verify_jwt = true
+
+# Tokens are validated by the scoped database credential gate, not as user JWTs.
+# This setting applies only to this new server-to-server function.
+[functions.automation-api]
+verify_jwt = false

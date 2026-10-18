@@ -20,6 +20,26 @@ export type PublicMedia = {
   height: number | null;
 };
 export type Catalog = { publications: Publication[]; media: PublicMedia[] };
+export type PublicRouteQuery = {
+  route: 'blog' | 'article' | 'ai-video' | 'site-seo';
+  locale: Locale;
+  slug?: string;
+  page?: number;
+  category?: string;
+};
+export type RouteBundle = Catalog & {
+  listing: {
+    count: number;
+    indexable_count: number;
+    has_listing: boolean;
+    categories: Category[];
+    alternate_locales?: Locale[];
+  } | null;
+};
+export type SitemapRecord = Pick<Publication, 'translation_id' | 'entry_id' | 'kind' | 'locale' | 'slug' | 'updated_at'> & {
+  page_key: string | null;
+  noindex: boolean;
+};
 export type Picture = {
   src: string;
   alt: string;

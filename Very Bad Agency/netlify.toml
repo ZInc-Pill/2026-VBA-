@@ -16,11 +16,14 @@
   # "--version" turns it into a no-op instead of a crash.
   NPM_FLAGS     = "--version"
 
-# ── Existing route HTML shells with page-specific SEO ────────
-# Isolated request-time renderer for new content only. No framework migration.
+# ── Isolated content rendering and existing-page SEO heads ───
+# Existing public app bodies/assets are unchanged. No framework migration.
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
+
+[functions.existing-seo]
+  included_files = ["dist/index.html"]
 
 [[redirects]]
   from = "/blog"
@@ -64,24 +67,67 @@
   force = true
 
 [[redirects]]
-  from   = "/about"
-  to     = "/about.html"
+  from = "/api/site-seo"
+  to = "/.netlify/functions/existing-seo"
   status = 200
+  force = true
+
+[[redirects]]
+  from = "/"
+  to = "/.netlify/functions/existing-seo"
+  status = 200
+  force = true
+
+[[redirects]]
+  from   = "/about"
+  to     = "/.netlify/functions/existing-seo"
+  status = 200
+  force = true
 
 [[redirects]]
   from   = "/services"
-  to     = "/services.html"
+  to     = "/.netlify/functions/existing-seo"
   status = 200
+  force = true
 
 [[redirects]]
   from   = "/works"
-  to     = "/works.html"
+  to     = "/.netlify/functions/existing-seo"
   status = 200
+  force = true
 
 [[redirects]]
   from   = "/contact"
-  to     = "/contact.html"
+  to     = "/.netlify/functions/existing-seo"
   status = 200
+  force = true
+
+# Canonical app routes must not be bypassed through static build shell filenames.
+[[redirects]]
+  from = "/index.html"
+  to = "/"
+  status = 308
+  force = true
+[[redirects]]
+  from = "/about.html"
+  to = "/about"
+  status = 308
+  force = true
+[[redirects]]
+  from = "/services.html"
+  to = "/services"
+  status = 308
+  force = true
+[[redirects]]
+  from = "/works.html"
+  to = "/works"
+  status = 308
+  force = true
+[[redirects]]
+  from = "/contact.html"
+  to = "/contact"
+  status = 308
+  force = true
 
 # Serve the isolated admin entry point.
 [[redirects]]

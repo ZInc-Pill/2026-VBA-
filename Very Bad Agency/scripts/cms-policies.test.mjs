@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { PGlite } from '@electric-sql/pglite';
 import { createHandler } from '../supabase/functions/blog-api/handler.mjs';
@@ -22,7 +22,7 @@ test('development CMS migrations and PostgreSQL access policies', async t => {
     grant select,insert,update,delete on storage.objects to anon,authenticated;
     grant usage on schema public to anon,authenticated;
     insert into auth.users values('${admin}'),('${stranger}');`);
-  for(const path of ['202610160001_cms_foundation.sql','202610160002_cms_storage.sql','202610160003_page_structures.sql']) await db.exec(readFileSync(`supabase/migrations/${path}`,'utf8'));
+  for(const path of readdirSync('supabase/migrations').filter(p=>p.endsWith('.sql')).sort()) await db.exec(readFileSync(`supabase/migrations/${path}`,'utf8'));
   await db.query('insert into cms_admins(user_id) values($1)',[admin]);
   const as=async(role,id='')=>{await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);await db.exec(`set role ${role}`);};
   const write=async(payload,key=randomUUID())=>(await db.query('select cms_write($1,$2::jsonb) as result',[key,JSON.stringify(payload)])).rows[0].result;
@@ -113,7 +113,7 @@ test('development CMS migrations and PostgreSQL access policies', async t => {
     const invalid={...request,entry_id:randomUUID(),expected_version:0,slug:'bad-data',content:{...base('DEV TEST invalid'),data:{css:'display:none'}}};
     await assert.rejects(write(invalid),/Unsupported/);
     invalid.content={...base('DEV TEST invalid'),body:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'bad',marks:[{type:'link',attrs:{href:'javascript:alert(1)'}}]}]}]}};
-    await assert.rejects(write(invalid),/Invalid rich-text/);
+    await assert.rejects(write(invalid),/Invalid rich-text|Invalid content URL/);
   });
   await t.test('unpublishing removes public content, protects references, and logs actions',async()=>{
     await assert.rejects(write({action:'unpublish',kind:'author',entry_id:author,locale:'en',expected_version:1}),/referencing content/);

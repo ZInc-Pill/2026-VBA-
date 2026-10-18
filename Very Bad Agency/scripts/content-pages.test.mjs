@@ -86,6 +86,9 @@ function row(n, kind = "article", locale = "en") {
 }
 const base = () => ({
   publications: [
+    ...['home','about','services','works','contact'].map((key, i) => {
+      const p = row(100 + i, 'page'); p.snapshot.content.data.page_key = 'site-seo:' + key; return p;
+    }),
     row(1, "author"),
     row(2, "category"),
     ...Array.from({ length: 11 }, (_, i) => row(i + 10)),
@@ -94,7 +97,7 @@ const base = () => ({
 });
 const env = { CONTEXT: "production", CMS_PUBLIC_ENV: "production" };
 const handler = (catalog = base(), options = {}) =>
-  createContentHandler({ env, loadCatalog: async () => catalog, ...options });
+  createContentHandler({ env, loadCatalog: async () => catalog, log: () => {}, ...options });
 const request = (path, options) =>
   new Request("https://verybad.agency" + path, options);
 const meta = (html, name) =>
@@ -214,6 +217,20 @@ test("category/filter URLs are noindex, empty categories are not generated", asy
     ),
     "noindex, follow",
   );
+});
+test('noindex translations and empty localized listings are omitted from hreflang',async()=>{
+  const catalog=base(),translated=row(10,'article','ka');
+  translated.snapshot.content.seo.noindex=true;
+  catalog.publications.push(row(1,'author','ka'),translated);
+  assert.doesNotMatch(await(await handler(catalog)(request('/blog/dev-test-10'))).text(),/hrefLang="ka"/);
+  for(const [n,locale] of [[70,'en'],[71,'ka']]) {
+    const page=row(n,'page',locale);page.snapshot.content.data.page_key='blog';catalog.publications.push(page);
+  }
+  assert.doesNotMatch(await(await handler(catalog)(request('/blog'))).text(),/hrefLang="ka"/);
+  translated.snapshot.content.seo.noindex=false;
+  assert.match(await(await handler(catalog)(request('/blog'))).text(),/hrefLang="ka"/);
+  catalog.publications.find(p=>p.kind==='page'&&p.locale==='ka').snapshot.content.seo.noindex=true;
+  assert.doesNotMatch(await(await handler(catalog)(request('/blog'))).text(),/hrefLang="ka"/);
 });
 test("sitemap contains published indexable articles, excludes unfinished/filtered pages", async () => {
   const catalog = base();
@@ -387,7 +404,7 @@ test("anonymous CMS adapter never requests draft tables or forwards visitor auth
     },
     fetcher: async (url, options) => {
       calls.push({ url, options });
-      return Response.json([]);
+      return Response.json({publications:[],media:[],listing:{count:0,indexable_count:0,has_listing:true,categories:[]}});
     },
   });
   await handle(
@@ -398,8 +415,10 @@ test("anonymous CMS adapter never requests draft tables or forwards visitor auth
       },
     }),
   );
-  assert.equal(calls.length, 2);
-  assert.ok(calls.some((c) => c.url.includes("cms_publications")));
+  assert.equal(calls.length, 1);
+  assert.ok(calls.every((c) => c.url.endsWith('/rpc/cms_public_route')));
+  assert.deepEqual(JSON.parse(calls[0].options.body), {p_route:'blog',p_locale:'en',p_slug:'',p_page:1,p_category:''});
+  assert.equal(calls[0].options.cache,'no-store');
   assert.ok(
     calls.every(
       (c) =>
@@ -408,6 +427,53 @@ test("anonymous CMS adapter never requests draft tables or forwards visitor auth
         !c.options.headers.Cookie,
     ),
   );
+});
+test('sitemap uses CMS indexing settings and refuses missing baseline SEO records',async()=>{
+  const catalog=base();
+  catalog.publications.find(p=>p.snapshot.content.data.page_key==='site-seo:works').snapshot.content.seo.noindex=true;
+  let response=await handler(catalog)(request('/sitemap.xml'));
+  assert.equal(response.status,200);
+  assert.doesNotMatch(await response.text(),/\/works<\/loc>/);
+  catalog.publications=catalog.publications.filter(p=>p.snapshot.content.data.page_key!=='site-seo:about');
+  response=await handler(catalog)(request('/sitemap.xml'));
+  assert.equal(response.status,503);
+});
+test('public failures produce bounded redacted diagnostics, never error bodies or request secrets',async()=>{
+  const logs=[];
+  const response=await createContentHandler({env:{CMS_PUBLIC_PROJECT_REF:'devtest',CMS_PUBLIC_URL:'https://devtest.supabase.co',CMS_PUBLIC_KEY:'sb_publishable_test'},
+    fetcher:async()=>new Response('PRIVATE_UPSTREAM_BODY',{status:503}),log:event=>logs.push(event) })(request('/blog?secret=PRIVATE_QUERY',{headers:{Authorization:'Bearer PRIVATE_TOKEN'}}));
+  assert.equal(response.status,503);
+  assert.equal(logs.length,1);
+  assert.deepEqual(logs[0],{event:'cms_public_render_failed',route:'blog',locale:'en',code:'upstream',status:503});
+  assert.doesNotMatch(JSON.stringify(logs)+await response.text(),/PRIVATE_/);
+});
+test('compact sitemap batches retry a publication change and never combine generations',async()=>{
+  const compact=p=>({translation_id:p.translation_id,entry_id:p.entry_id,kind:p.kind,locale:p.locale,slug:p.slug,
+    updated_at:p.updated_at,page_key:p.snapshot.content.data.page_key||null,noindex:p.snapshot.content.seo.noindex});
+  const records=[...base().publications.filter(p=>p.kind==='page'),...Array.from({length:501},(_,i)=>row(5000+i))]
+    .map(compact).sort((a,b)=>a.translation_id.localeCompare(b.translation_id));
+  const calls=[];
+  const handle=createContentHandler({env:{...env,CMS_PUBLIC_PROJECT_REF:'devtest',CMS_PUBLIC_URL:'https://devtest.supabase.co',CMS_PUBLIC_KEY:'sb_publishable_test'},log:()=>{},
+    fetcher:async(url,options)=>{
+      assert.ok(url.endsWith('/rpc/cms_public_sitemap'));
+      const body=JSON.parse(options.body);calls.push(body);
+      const selected=records.filter(r=>!body.p_after||r.translation_id>body.p_after).slice(0,body.p_limit);
+      return Response.json({fingerprint:(calls.length===1?'a':'b').repeat(32),records:selected});
+    }});
+  const response=await handle(request('/sitemap.xml')),xml=await response.text();
+  assert.equal(response.status,200);
+  assert.equal(calls.length,4);
+  assert.equal(calls[0].p_after,null);assert.equal(calls[2].p_after,null);
+  assert.equal((xml.match(/\/blog\/dev-test-/g)||[]).length,501);
+  assert.match(xml,/\/blog\/page\/56<\/loc>/);
+  assert.equal(new Set([...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1])).size,(xml.match(/<loc>/g)||[]).length);
+});
+test('invalid versioned published content fails closed before public rendering',async()=>{
+  const p=row(10);p.snapshot.content.schema_version=999;
+  const response=await createContentHandler({env:{CMS_PUBLIC_PROJECT_REF:'devtest',CMS_PUBLIC_URL:'https://devtest.supabase.co',CMS_PUBLIC_KEY:'sb_publishable_test'},log:()=>{},
+    fetcher:async()=>Response.json({publications:[p],media:[],listing:null})})(request('/blog/dev-test-10'));
+  assert.equal(response.status,503);
+  assert.doesNotMatch(await response.text(),/DEV TEST article 10/);
 });
 test("unapproved media returns 404 without a storage request", async () => {
   const calls = [];
