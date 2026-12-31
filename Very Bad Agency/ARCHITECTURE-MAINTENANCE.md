@@ -106,4 +106,4 @@ Homepage fix, approved by the owner: sections 07–10 now also load when a visit
 
 ## Resetting the CMS password
 
-Choose **Forgot password?** on the admin sign-in page, send the email, then paste its link back into the CMS and set a new password. Pasting avoids any Supabase redirect configuration: the project Site URL is still the default `http://localhost:3000`. Without custom SMTP, Supabase only emails organization members and limits how many emails are sent per hour.
+Choose **Forgot password?** on the admin sign-in page, send the email, then click its link once on the same computer, or paste the unclicked link into the CMS. The project Site URL is still the default `http://localhost:3000`, so clicking works only while `node scripts/reset-redirect.mjs` is running; it forwards that address to the local admin. Without custom SMTP, Supabase only emails organization members and limits how many emails are sent per hour.

@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { client, projectRef } from './client';
 import { parseRecoveryLink } from './recoveryLink';
 
-export function PasswordReset({ initialEmail, onClose }: { initialEmail: string; onClose: (message: string) => void }) {
+export function PasswordReset({ initialEmail, arrivalLink, onClose }: { initialEmail: string; arrivalLink: string; onClose: (message: string) => void }) {
   const [step, setStep] = useState<'email' | 'link' | 'password'>('email');
   const [email, setEmail] = useState(initialEmail), [link, setLink] = useState('');
   const [password, setPassword] = useState(''), [repeat, setRepeat] = useState('');
@@ -17,15 +17,23 @@ export function PasswordReset({ initialEmail, onClose }: { initialEmail: string;
     if (error) throw error;
     setStep('link');
   });
-  const verify = submit(async () => {
-    const recovery = parseRecoveryLink(link, projectRef);
+  const accept = async (value: string) => {
+    if (/[#&]error_code=/.test(value)) throw new Error('This link has expired or was already used. Send a new reset email.');
+    const recovery = parseRecoveryLink(value, projectRef);
     if (!recovery) throw new Error('That is not a reset link from this CMS. Copy the whole link from the email.');
     const { error } = 'tokenHash' in recovery
       ? await client!.auth.verifyOtp({ token_hash: recovery.tokenHash, type: 'recovery' })
       : await client!.auth.setSession({ access_token: recovery.accessToken, refresh_token: recovery.refreshToken });
     if (error) throw new Error('This link has expired or was already used. Send a new reset email.');
     setLink(''); setStep('password');
-  });
+  };
+  const verify = submit(() => accept(link));
+  const arrived = useRef(false);
+  useEffect(() => {
+    if (!arrivalLink || arrived.current) return;
+    arrived.current = true; setBusy(true);
+    accept(arrivalLink).catch(e => setMessage((e as Error).message)).finally(() => setBusy(false));
+  }, []);
   const save = submit(async () => {
     if (password !== repeat) throw new Error('The two passwords do not match.');
     const { error } = await client!.auth.updateUser({ password });
@@ -46,7 +54,7 @@ export function PasswordReset({ initialEmail, onClose }: { initialEmail: string;
       <button disabled={busy} type="submit">Send reset email</button>
     </>}
     {step === 'link' && <>
-      <p>If this address has an account, an email is on its way. Right-click the reset link in it, choose “Copy link address”, and paste it here. If you clicked it and saw an error page, paste that page’s full address instead.</p>
+      <p>If this address has an account, an email is on its way. Open the newest one on this computer and click its reset link once. If that does not bring you to a new password screen, send a new email, copy the link’s address without clicking it, and paste it here.</p>
       <label>Reset link<input autoFocus autoComplete="off" required value={link} onChange={e => setLink(e.target.value)}/></label>
       <button disabled={busy} type="submit">Continue</button> <button disabled={busy} type="button" onClick={() => { setMessage(''); setStep('email'); }}>Send again</button>
     </>}
