@@ -13,7 +13,7 @@ Step 6 checkpoint: `codex/checkpoint-step-6-start` at `6c08403`. The only approv
 | `/ai-video`, eligible `/ka/ai-video` | Explicit CMS records mapped below | Published `page_key=ai-video`; always noindex until separately approved |
 | `/admin` | Private drafts, revisions, and approved/unapproved media according to administrator access | Always noindex |
 
-The external blog links and current public navbar are unchanged. English existing routes are preserved; no `/ka/` equivalents of the five legacy pages have been created. `shared/site-content.ts` defines future service/team/FAQ/contact adapters only; no public component connects them yet. The current Sheets parser is preserved, including its existing limitations; a later approved works cutover must validate and inventory actual sheet data.
+The external blog links and current public navbar are unchanged. English existing routes are preserved; no `/ka/` equivalents of the five legacy pages have been created. `shared/site-content.ts` defines future service/team/FAQ/contact adapters only; no public component connects them yet. The Sheets parser handles quoted, escaped and multiline CSV fields, blanks non-HTTP(S) URLs and reports missing columns; a later approved works cutover must validate and inventory actual sheet data.
 
 ## Contracts and rendering
 
@@ -93,3 +93,11 @@ Authenticated verification on 2026-10-18 used the owner's signed-in admin tab an
 The published article delivered content, SEO, author, canonical and one BlogPosting/Organization schema in initial HTML. It stayed noindex and absent from the sitemap. A newer metadata draft left the entire public HTML and publication dates byte-identical. The published, draft-isolation and cleanup phases passed 14, 16 and 7 HTTP assertions respectively. Cleanup restored the article to draft revision 9 with its original revision 6 content, the author to draft revision 1, and the existing test image to private. The article and media returned 404, and the Blog listing no longer contained the fixture. Test revisions and publication logs remain as audit history; no owner content, protected assets or production data were modified.
 
 Still unverified: a full race between committed writers and live portfolio rendering after the observed Sheets fetch failure. The old test upload lacks stored dimensions, so this follow-up did not establish public cover/social-image rendering; it was not modified or reuploaded. Netlify deployment and production/indexing checks remain outside this step.
+
+## Analytics in the CMS (2026-12-31)
+
+The admin sidebar has an **Analytics** view: totals, pages (25 per page), channels, countries, events and daily figures for the last 7, 28, 90 or 365 complete days. `server/analytics/report.mjs` verifies the CMS session, the approved owner and current administrator status, then uses the keyless read-only Google connection. Identifiers come from server-only `CMS_ANALYTICS_*` values in `.env.local`. `build/analytics.ts` mounts it in the local dev/preview server only; there is no Netlify endpoint.
+
+Verified: automated tests with simulated upstreams, and the panel in a browser with sample data. **Not yet verified: a live report**, because the development Supabase project did not resolve in DNS on this date. Live portfolio rendering, previously unverified, now works in a browser: four projects on `/works`, the first three on the homepage.
+
+Launch risk: the five existing pages return 503/noindex whenever their published CMS metadata cannot be read, including while Supabase is paused. Resolve this before any production deployment.

@@ -24,26 +24,59 @@ const convertGitHubUrl = (url: string): string => {
   return url.replace(/\?raw=true$/, '');
 };
 
-// Parse CSV line handling quoted fields
-const parseCSVLine = (line: string): string[] => {
-  const values: string[] = [];
-  let current = '';
-  let inQuotes = false;
-
-  for (let i = 0; i < line.length; i++) {
-    const char = line[i];
-    if (char === '"') {
-      inQuotes = !inQuotes;
-    } else if (char === ',' && !inQuotes) {
-      values.push(current);
-      current = '';
-    } else {
-      current += char;
-    }
+// Only absolute http(s) URLs may reach links and images.
+const safeUrl = (value: string): string => {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? value : '';
+  } catch {
+    return '';
   }
-  values.push(current);
+};
 
-  return values.map(v => v.replace(/^"|"$/g, '').trim());
+// RFC 4180 CSV: quoted commas, escaped quotes, and line breaks inside fields.
+const parseCSV = (text: string): string[][] => {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = '';
+  let quoted = false;
+  const source = text.replace(/^\uFEFF/, '');
+  for (let i = 0; i < source.length; i++) {
+    const char = source[i];
+    if (quoted) {
+      if (char !== '"') field += char;
+      else if (source[i + 1] === '"') { field += '"'; i++; }
+      else quoted = false;
+    } else if (char === '"' && field === '') quoted = true;
+    else if (char === ',') { row.push(field.trim()); field = ''; }
+    else if (char === '\n' || char === '\r') {
+      if (char === '\r' && source[i + 1] === '\n') i++;
+      row.push(field.trim()); rows.push(row); row = []; field = '';
+    } else field += char;
+  }
+  if (field || row.length) { row.push(field.trim()); rows.push(row); }
+  return rows;
+};
+
+export const parseWorksCSV = (csvText: string): WorkProject[] => {
+  const [headers, ...rows] = parseCSV(csvText);
+  const columns = ['Title', 'Image_Source', 'Redirect_Link', 'Category', 'Description'].map(name => {
+    const index = headers?.indexOf(name) ?? -1;
+    if (index < 0) throw new Error(`Works sheet is missing the "${name}" column`);
+    return index;
+  });
+  return rows.flatMap(row => {
+    const [title, image, link, category, description] = columns.map(index => row[index] ?? '');
+    // Skip empty rows
+    if (!title && !image && !link) return [];
+    return [{
+      project_name: title,
+      image_url: safeUrl(convertGitHubUrl(image)),
+      website_url: safeUrl(link),
+      category,
+      description,
+    }];
+  });
 };
 
 export const fetchWorksData = async (): Promise<WorkProject[]> => {
@@ -59,47 +92,10 @@ export const fetchWorksData = async (): Promise<WorkProject[]> => {
       throw new Error('Failed to fetch works data');
     }
 
-    const csvText = await response.text();
-    const lines = csvText.trim().split('\n');
-
-    if (lines.length < 2) {
-      return [];
-    }
-
-    const headers = lines[0].split(',').map(h => h.trim());
-    const titleIdx = headers.findIndex(h => h === 'Title');
-    const imageIdx = headers.findIndex(h => h === 'Image_Source');
-    const linkIdx = headers.findIndex(h => h === 'Redirect_Link');
-    const categoryIdx = headers.findIndex(h => h === 'Category');
-    const descIdx = headers.findIndex(h => h === 'Description');
-
-    const projects: WorkProject[] = [];
-
-    for (let i = 1; i < lines.length; i++) {
-      const values = parseCSVLine(lines[i]);
-
-      const title = values[titleIdx]?.trim() || '';
-      const imageUrl = values[imageIdx]?.trim() || '';
-      const websiteUrl = values[linkIdx]?.trim() || '';
-      const category = values[categoryIdx]?.trim() || '';
-      const description = values[descIdx]?.trim() || '';
-
-      // Skip empty rows
-      if (!title && !imageUrl && !websiteUrl) continue;
-
-      projects.push({
-        project_name: title,
-        image_url: convertGitHubUrl(imageUrl),
-        website_url: websiteUrl,
-        category: category,
-        description: description
-      });
-    }
-
-    return projects;
+    return parseWorksCSV(await response.text());
   } catch (error) {
     console.error('Error fetching works data:', error);
-    // Return fallback static data if fetch fails
+    // No fallback projects: the sheet is the only source
     return [];
   }
 };

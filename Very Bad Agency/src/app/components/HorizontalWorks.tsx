@@ -130,7 +130,7 @@ export const HorizontalWorks = () => {
                             className="group cursor-pointer shrink-0 snap-center"
                         >
                             <a
-                                href={project.website_url}
+                                href={project.website_url || undefined}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="block w-fit max-w-[672px]"
@@ -138,7 +138,7 @@ export const HorizontalWorks = () => {
                                 <div className="aspect-[7/9] h-[60vh] md:h-[65vh] lg:h-[70vh] max-h-[860px] w-auto bg-gray-900 mb-6 overflow-hidden relative">
                                     <div className="absolute inset-0 bg-gray-800 transition-transform duration-700 group-hover:scale-105">
                                         <img
-                                            src={project.image_url}
+                                            src={project.image_url || undefined}
                                             alt={`${project.project_name} - ${project.category} Project by Very Bad Agency`}
                                             className="w-full h-full object-cover opacity-80"
                                         />

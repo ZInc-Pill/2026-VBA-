@@ -4,6 +4,7 @@ import type { Session } from '@supabase/supabase-js';
 import { client, projectRef } from './client';
 import { emptyContent, extraFields, kinds, normalizeContent, validateContent, type Content, type Entry, type Kind, type Locale, type Media, type Revision, type Snapshot, type Translation, type WriteRequest } from './model';
 import { RichText } from './RichText';
+import { Analytics } from './Analytics';
 import './styles.css';
 
 function App() {
@@ -18,6 +19,7 @@ function App() {
   const [locale, setLocale] = useState<Locale>('en'); const [slug, setSlug] = useState('');
   const [content, setContent] = useState<Content>(emptyContent); const [order, setOrder] = useState(0);
   const [version, setVersion] = useState(0); const [dirty, setDirty] = useState(false); const [preview, setPreview] = useState(false);
+  const [showAnalytics, setShowAnalytics] = useState(false);
   const [revisions, setRevisions] = useState<Revision[]>([]);
   const [confirmation, setConfirmation] = useState('');
   const confirmResult = useRef<((answer: boolean) => void) | null>(null);
@@ -135,13 +137,14 @@ function App() {
       <button disabled={busy} type="submit">Sign in</button>
     </form> : !authorized ? <section className="cms-panel"><h1>Access unavailable</h1><p>An administrator must grant this account CMS access. Signing in alone does not grant editing permissions.</p></section>
     : <main className="cms-layout">
-      <aside className="cms-sidebar"><h1>Content</h1>
+      <aside className="cms-sidebar"><button type="button" aria-pressed={showAnalytics} onClick={()=>setShowAnalytics(!showAnalytics)}>{showAnalytics?'Back to content':'Analytics'}</button>{!showAnalytics&&<><h1>Content</h1>
         <label>Content type<select value={kind} disabled={busy} onChange={e=>{const next=e.target.value as Kind;void run(()=>choose('',locale,next));}}>{kinds.map(k=><option key={k} value={k}>{k.replace('_',' ')}</option>)}</select></label>
         <button disabled={busy} onClick={()=>run(async()=>{await choose(crypto.randomUUID());})}>Create {kind.replace('_',' ')}</button>
         <ul>{entries.filter(e=>e.kind===kind).map(e=>{const rows=translations.filter(t=>t.entry_id===e.id);return <li key={e.id}><button disabled={busy} aria-current={selected===e.id?'true':undefined} onClick={()=>run(()=>choose(e.id))}>{rows.find(t=>t.locale===locale)?.content.title || rows[0]?.content.title || e.id}<small>{rows.map(t=>`${t.locale}: ${t.status}`).join(' · ')}</small></button></li>;})}</ul>
-        <p>AI assistance is pending. Scheduling is not operational.</p>
+        <p>AI assistance is pending. Scheduling is not operational.</p></>}
       </aside>
-      <section className="cms-panel">{!selected ? <p>Select or create a record. No live content has been imported.</p> : <>
+      {showAnalytics && <Analytics/>}
+      <section className="cms-panel" hidden={showAnalytics}>{!selected ? <p>Select or create a record. No live content has been imported.</p> : <>
         <div className="cms-actions"><h2>{kind.replace('_',' ')} · {current?.status || 'new draft'}</h2><label>Language<select value={locale} disabled={busy} onChange={e=>run(()=>choose(selected,e.target.value as Locale))}><option value="en">English</option><option value="ka">ქართული</option></select></label></div>
         <p className="cms-muted">Stable ID: {selected} · Draft revision {version}{dirty?' · Unsaved changes':''}</p>
         <fieldset disabled={busy}>

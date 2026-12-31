@@ -71,7 +71,7 @@ const WorksPage = () => {
                 className="group"
               >
                 <a
-                  href={project.website_url}
+                  href={project.website_url || undefined}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="block"
@@ -79,7 +79,7 @@ const WorksPage = () => {
                   <div className="aspect-[4/5] bg-gray-900 mb-6 overflow-hidden relative">
                     <div className="absolute inset-0 bg-gray-800 transition-transform duration-700 group-hover:scale-105">
                       <img
-                        src={project.image_url}
+                        src={project.image_url || undefined}
                         alt={`${project.project_name} - ${project.category} Project by Very Bad Agency`}
                         className="w-full h-full object-cover opacity-80"
                       />

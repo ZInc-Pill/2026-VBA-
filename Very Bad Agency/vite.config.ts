@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { seoPlugin } from './build/seo'
 import { contentPagesPlugin } from './build/content-pages'
+import { analyticsPlugin } from './build/analytics'
 
 
 function figmaAssetResolver() {
@@ -28,11 +29,12 @@ export default defineConfig({
         // The public Tailwind glob scans the whole project. New CMS source must
         // not add utilities to the existing public stylesheet.
         if (id.replace(/\\/g, '/').endsWith('/src/styles/index.css')) {
-          return `${code}\n@source not '../../admin';\n@source not '../../supabase';\n@source not '../../content-pages';\n@source not '../../netlify';\n`;
+          return `${code}\n@source not '../../admin';\n@source not '../../supabase';\n@source not '../../content-pages';\n@source not '../../netlify';\n@source not '../../server';\n`;
         }
       },
     },
     contentPagesPlugin(),
+    analyticsPlugin(),
     seoPlugin(),
     // The React and Tailwind plugins are both required for Make, even if
     // Tailwind is not being actively used – do not remove them
