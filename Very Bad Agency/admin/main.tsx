@@ -5,6 +5,7 @@ import { client, projectRef } from './client';
 import { emptyContent, extraFields, kinds, normalizeContent, validateContent, type Content, type Entry, type Kind, type Locale, type Media, type Revision, type Snapshot, type Translation, type WriteRequest } from './model';
 import { RichText } from './RichText';
 import { Analytics } from './Analytics';
+import { PasswordReset } from './PasswordReset';
 import './styles.css';
 
 function App() {
@@ -19,6 +20,7 @@ function App() {
   const [locale, setLocale] = useState<Locale>('en'); const [slug, setSlug] = useState('');
   const [content, setContent] = useState<Content>(emptyContent); const [order, setOrder] = useState(0);
   const [version, setVersion] = useState(0); const [dirty, setDirty] = useState(false); const [preview, setPreview] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const [showAnalytics, setShowAnalytics] = useState(false);
   const [revisions, setRevisions] = useState<Revision[]>([]);
   const [confirmation, setConfirmation] = useState('');
@@ -129,12 +131,13 @@ function App() {
     <p className="cms-notice">Development only · {projectRef || 'Project not configured'} · Public website content remains unchanged.</p>
     {message && <p role="status" className="cms-message">{message}</p>}
     {!client ? <section className="cms-panel"><h1>Connect the development CMS</h1><p>Set the browser-safe development variables in .env.local and rebuild. No database connection is configured.</p></section>
+    : resetting ? <PasswordReset initialEmail={email} onClose={result=>{setResetting(false);setMessage(result);}}/>
     : checking ? <p>Checking administrator access…</p>
     : !session ? <form className="cms-login" onSubmit={e=>{e.preventDefault(); void run(async()=>{const {error}=await client!.auth.signInWithPassword({email,password});setPassword('');if(error)throw error;});}}>
       <h1>Administrator sign in</h1><p>Use an invited development administrator account.</p>
       <label>Email<input autoComplete="username" type="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label>
       <label>Password<input autoComplete="current-password" type="password" required value={password} onChange={e=>setPassword(e.target.value)}/></label>
-      <button disabled={busy} type="submit">Sign in</button>
+      <button disabled={busy} type="submit">Sign in</button> <button disabled={busy} type="button" onClick={()=>{setMessage('');setResetting(true);}}>Forgot password?</button>
     </form> : !authorized ? <section className="cms-panel"><h1>Access unavailable</h1><p>An administrator must grant this account CMS access. Signing in alone does not grant editing permissions.</p></section>
     : <main className="cms-layout">
       <aside className="cms-sidebar"><button type="button" aria-pressed={showAnalytics} onClick={()=>setShowAnalytics(!showAnalytics)}>{showAnalytics?'Back to content':'Analytics'}</button>{!showAnalytics&&<><h1>Content</h1>

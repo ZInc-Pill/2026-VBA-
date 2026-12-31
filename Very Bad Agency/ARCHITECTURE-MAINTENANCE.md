@@ -103,3 +103,7 @@ Verified: automated tests with simulated upstreams, and the panel in a browser w
 CMS outages no longer take down or deindex the five existing pages; see the rendering section above.
 
 Homepage fix, approved by the owner: sections 07–10 now also load when a visitor jumps past section 06. Only the lazy-load observer margin in the hero file changed; the frame sequence, layout and styles did not.
+
+## Resetting the CMS password
+
+Choose **Forgot password?** on the admin sign-in page, send the email, then paste its link back into the CMS and set a new password. Pasting avoids any Supabase redirect configuration: the project Site URL is still the default `http://localhost:3000`. Without custom SMTP, Supabase only emails organization members and limits how many emails are sent per hour.
