@@ -101,3 +101,5 @@ The admin sidebar has an **Analytics** view: totals, pages (25 per page), channe
 Verified: automated tests with simulated upstreams, and the panel in a browser with sample data. **Not yet verified: a live report**, because the development Supabase project did not resolve in DNS on this date. Live portfolio rendering, previously unverified, now works in a browser: four projects on `/works`, the first three on the homepage.
 
 Launch risk: the five existing pages return 503/noindex whenever their published CMS metadata cannot be read, including while Supabase is paused. Resolve this before any production deployment.
+
+Known homepage defect, not changed because it sits in the protected hero file: sections 07–10 begin loading only when section 06 is observed on screen. A direct jump past it can leave "LOADING EXPERIENCE…" showing until the visitor scrolls back up. A `rootMargin` of `100000px 0px 200px 0px` on that observer should fix it without a visual change.
