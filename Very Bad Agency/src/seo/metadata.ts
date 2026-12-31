@@ -70,9 +70,9 @@ function escapeHtml(value: string) {
 export function renderSeoHead(pathname: string, indexable: boolean, published?: PublishedSiteSeo | null) {
   const path = normalizePath(pathname);
   const page = pages[path];
-  // Undefined is only the build-time shell; null is an explicit unavailable CMS state.
-  const title = published?.title ?? (published === null && page ? 'Page metadata unavailable | Very Bad Agency' : page?.title ?? '404 - Page Not Found | Very Bad Agency');
-  const description = published?.description ?? (published === null && page ? 'Page metadata is temporarily unavailable.' : page?.description ?? 'The requested page could not be found on Very Bad Agency.');
+  // Without a published record, the built-in page metadata applies: a CMS outage must not deindex the site.
+  const title = published?.title ?? page?.title ?? '404 - Page Not Found | Very Bad Agency';
+  const description = published?.description ?? page?.description ?? 'The requested page could not be found on Very Bad Agency.';
   const canonical = page ? `${PRODUCTION_ORIGIN}${path}` : null;
   const social = published?.social ?? { src: '/icons/logo-180.png', alt: 'Very Bad Agency logo', width: 180, height: 180 };
   const meta = (attribute: string, name: string, content: string) =>
@@ -80,7 +80,7 @@ export function renderSeoHead(pathname: string, indexable: boolean, published?: 
   return [
     `<title data-vba-seo>${escapeHtml(title)}</title>`,
     meta('name', 'description', description),
-    meta('name', 'robots', page && indexable && published !== null && !published?.noindex ? 'index, follow' : 'noindex, nofollow'),
+    meta('name', 'robots', page && indexable && !published?.noindex ? 'index, follow' : 'noindex, nofollow'),
     ...(canonical ? [`<link data-vba-seo rel="canonical" href="${canonical}" />`] : []),
     meta('property', 'og:title', title),
     meta('property', 'og:description', description),
@@ -122,7 +122,7 @@ export async function applyPageSeo(pathname: string) {
   if (initial) {
     try { if (validSiteSeo(JSON.parse(initial.textContent || '{}'), path)) return; } catch { /* Replace malformed state. */ }
   }
-  replace(null);
+  replace();
   const controller = pending = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10000);
   try {
@@ -130,7 +130,7 @@ export async function applyPageSeo(pathname: string) {
     if (!response.ok) return;
     const value = await response.json();
     if (validSiteSeo(value, path)) replace(value);
-  } catch { /* The explicit unavailable/noindex state remains; never reuse another page's head. */ }
+  } catch { /* This page's built-in head remains; never reuse another page's head. */ }
   finally { clearTimeout(timeout); }
 }
 

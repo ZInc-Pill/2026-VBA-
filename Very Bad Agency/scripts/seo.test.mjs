@@ -100,7 +100,9 @@ test('protected assets, navbar, typography, and animation remain identical to ch
   const tracked = execFileSync('git', ['ls-files', 'assets', 'src/assets', 'src/styles', 'src/app/components/Navbar.tsx'], { encoding: 'utf8' }).trim().split('\n');
   for (const file of tracked) assert.deepEqual(readFileSync(file), original(file), file);
   const hero = read('src/app/components/HeroPageExperiment.tsx');
-  const oldHero = original('src/app/components/HeroPageExperiment.tsx').toString('utf8');
+  const oldHero = original('src/app/components/HeroPageExperiment.tsx').toString('utf8')
+    // Owner-approved fix: also load sections 07-10 when a visitor jumps past section 06.
+    .replace("rootMargin: '200px'", "rootMargin: '100000px 0px 200px 0px'");
   assert.equal(hero.slice(hero.indexOf('const sections =')), oldHero.slice(oldHero.indexOf('const sections =')));
   assert.equal(hero.match(/<style>\{`([\s\S]*?)`\}<\/style>/)?.[1], oldHero.match(/<style>\{`([\s\S]*?)`\}<\/style>/)?.[1]);
   assert.equal(hero.match(/<link rel="preconnect"[\s\S]*?<style>/)?.[0], oldHero.match(/<link rel="preconnect"[\s\S]*?<style>/)?.[0]);

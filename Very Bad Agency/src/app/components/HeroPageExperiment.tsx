@@ -481,7 +481,7 @@ const HeroPageExperiment = () => {
           }
         });
       },
-      { rootMargin: '200px' }
+      { rootMargin: '100000px 0px 200px 0px' }
     );
 
     const trigger = document.getElementById('service-web'); // Section 6

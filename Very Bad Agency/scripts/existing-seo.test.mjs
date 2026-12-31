@@ -53,27 +53,38 @@ test('drafts are absent; fresh published SEO revisions and noindex are reflected
   assert.equal(after.title, 'DEV TEST published update');
   assert.equal(response.headers.get('X-Robots-Tag'), 'noindex, nofollow');
   catalog.publications.splice(1, 1);
-  assert.equal((await handler(req('/about'))).status, 503);
+  assert.ok((await (await handler(req('/about'))).text()).includes(pages['/about'].title));
 });
 
-test('missing, invalid, and unavailable SEO fail closed with redacted diagnostics', async () => {
+test('missing, invalid, and unavailable SEO use built-in metadata with redacted diagnostics', async () => {
   const events = [], catalog = fixture();
   catalog.publications[1].snapshot.content.seo.noindex = 'false';
   for (const handler of [create(catalog, { log: e => events.push(e) }), create(fixture(), { log: e => events.push(e), loadCatalog: async () => { throw Error('SECRET upstream failure'); } })]) {
     const response = await handler(req('/about')), html = await response.text();
-    assert.equal(response.status, 503);
-    assert.ok(html.includes('Page metadata unavailable'));
-    assert.ok(html.includes('noindex, nofollow'));
-    assert.ok(!html.includes(pages['/about'].title));
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('X-Robots-Tag'), null);
+    assert.ok(html.includes(pages['/about'].title));
+    assert.ok(html.includes('index, follow') && !html.includes('noindex'));
+    assert.ok(!html.includes('id="vba-published-seo"'));
+    assert.equal((await handler(req('/api/site-seo?path=/about'))).status, 503);
     assert.equal(html.slice(html.indexOf('<body>')), shell.slice(shell.indexOf('<body>')));
   }
   assert.ok(!JSON.stringify(events).includes('SECRET'));
   assert.ok(events.every(event => Object.keys(event).join(',') === 'code,path'));
 });
 
+test('a hanging CMS does not hold up the page', async () => {
+  const handler = create(fixture(), { loadCatalog: () => new Promise(() => {}), seoTimeout: 20 });
+  const response = await handler(req('/works'));
+  assert.equal(response.status, 200);
+  assert.ok((await response.text()).includes('Our Work | Very Bad Agency'));
+});
+
 test('preview stays noindex, unknown routes fail, HEAD is empty, writes are rejected', async () => {
   const handler = create(fixture(), { local: true });
   assert.equal((await handler(req('/'))).headers.get('X-Robots-Tag'), 'noindex, nofollow');
+  const offline = create(fixture(), { local: true, loadCatalog: async () => { throw Error('offline'); } });
+  assert.equal((await offline(req('/'))).headers.get('X-Robots-Tag'), 'noindex, nofollow');
   assert.equal((await handler(req('/api/site-seo?path=/ka/about'))).status, 404);
   assert.equal((await handler(req('/api/site-seo'))).status, 404);
   assert.equal((await handler(new Request('https://verybad.agency/about', { method: 'POST' }))).status, 405);
@@ -106,7 +117,7 @@ test('client navigation clears stale head immediately and ignores late responses
     await applyPageSeo('/');
     assert.equal(requests.length, 0);
     const a = applyPageSeo('/about');
-    assert.ok(html.includes('metadata unavailable'));
+    assert.ok(html.includes(pages['/about'].title));
     assert.ok(!html.includes(pages['/'].title));
     const b = applyPageSeo('/contact');
     requests[1].resolve(Response.json(publishedSiteSeo(fixture(), '/contact')));
