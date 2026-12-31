@@ -98,7 +98,7 @@ Still unverified: a full race between committed writers and live portfolio rende
 
 The admin sidebar has an **Analytics** view: totals, pages (25 per page), channels, countries, events and daily figures for the last 7, 28, 90 or 365 complete days. `server/analytics/report.mjs` verifies the CMS session, the approved owner and current administrator status, then uses the keyless read-only Google connection. Identifiers come from server-only `CMS_ANALYTICS_*` values in `.env.local`. `build/analytics.ts` mounts it in the local dev/preview server only; there is no Netlify endpoint.
 
-Verified: automated tests with simulated upstreams, and the panel in a browser with sample data. **Not yet verified: a live report**, because the development Supabase project did not resolve in DNS on this date. Live portfolio rendering, previously unverified, now works in a browser: four projects on `/works`, the first three on the homepage.
+Verified: automated tests with simulated upstreams, and the panel in a browser with sample data. A live report was read successfully on 2026-12-31 through the signed-in CMS. Live portfolio rendering, previously unverified, now works in a browser: four projects on `/works`, the first three on the homepage.
 
 CMS outages no longer take down or deindex the five existing pages; see the rendering section above.
 
